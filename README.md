@@ -1,4 +1,4 @@
-# Miner's Enchants
+# BetterMining
 
 A NeoForge mod for **Minecraft 1.21.1** by **SkyFramework** that adds mining enchantments.
 
@@ -23,10 +23,10 @@ A NeoForge mod for **Minecraft 1.21.1** by **SkyFramework** that adds mining enc
 Sneak while mining an ore and you also mine the same ore connected to it, including diagonally.
 
 - Breaks up to **8 / 16 / 32** blocks at levels I / II / III, **counting the one you mined** (configurable).
-- Only ores: `#c:ores` and every vanilla `#minecraft:*_ores` tag (tag `miningenchants_sf:vein_miner_targets`,
+- Only ores: `#c:ores` and every vanilla `#minecraft:*_ores` tag (tag `bettermining_sf:vein_miner_targets`,
   plus the allowed/blocked lists in the config).
 - Only when your tool can harvest that ore (no vein with a wooden pickaxe on iron).
-- Pickaxes only by default (item tag `miningenchants_sf:enchantable/vein_miner`).
+- Pickaxes only by default (item tag `bettermining_sf:enchantable/vein_miner`).
 - Each block costs durability (Unbreaking applies). It stops before your tool would break: the tool is left with at least 1 durability.
 - Fortune, Silk Touch and Smelting Touch apply to every block.
 - Respects claims and protections: every extra block fires its own `BlockEvent.BreakEvent`, and a cancelled
@@ -41,7 +41,7 @@ Ores drop their furnace result: raw iron becomes iron ingots, raw copper becomes
 - Fortune applies first, then the drops are smelted (Fortune III on iron ore → up to 4 ingots).
 - Works with Vein Miner.
 - Cannot be combined with Silk Touch.
-- Applies to ores (block tag `miningenchants_sf:smelting_touch_targets`). Goes on axes, pickaxes, shovels and hoes, like Fortune.
+- Applies to ores (block tag `bettermining_sf:smelting_touch_targets`). Goes on axes, pickaxes, shovels and hoes, like Fortune.
 - It does not give furnace experience.
 
 ## How to get them
@@ -60,7 +60,7 @@ Weights and costs follow vanilla Fortune (rare).
 
 ## Configuration
 
-`config/miningenchants_sf-common.toml`, also editable in game from *Mods → Miner's Enchants → Config*.
+`config/bettermining_sf-common.toml`, also editable in game from *Mods → BetterMining → Config*.
 
 | Option | Default | Description |
 | --- | --- | --- |

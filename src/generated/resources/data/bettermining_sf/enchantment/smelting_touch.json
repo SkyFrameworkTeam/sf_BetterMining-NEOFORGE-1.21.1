@@ -1,0 +1,21 @@
+{
+  "anvil_cost": 4,
+  "description": {
+    "translate": "enchantment.bettermining_sf.smelting_touch"
+  },
+  "exclusive_set": "#bettermining_sf:exclusive_set/smelting_touch",
+  "max_cost": {
+    "base": 65,
+    "per_level_above_first": 0
+  },
+  "max_level": 1,
+  "min_cost": {
+    "base": 15,
+    "per_level_above_first": 0
+  },
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#bettermining_sf:enchantable/smelting_touch",
+  "weight": 2
+}

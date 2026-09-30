@@ -1,4 +1,4 @@
-# Pruebas de Miner's Enchants
+# Pruebas de BetterMining
 
 ## 1. Pruebas automáticas (GameTest)
 
@@ -30,9 +30,9 @@ BreakEvent, el desgaste de la herramienta, las tablas de botín, Fortune/Silk To
 Preparación: `./gradlew runClient`, un mundo en creativo con trucos, y cambia a `/gamemode survival` para picar.
 
 ```
-/give @s minecraft:diamond_pickaxe[enchantments={levels:{"miningenchants_sf:vein_miner":3}}]
-/give @s minecraft:diamond_pickaxe[enchantments={levels:{"miningenchants_sf:smelting_touch":1,"minecraft:fortune":3}}]
-/give @s minecraft:enchanted_book[stored_enchantments={levels:{"miningenchants_sf:vein_miner":1}}]
+/give @s minecraft:diamond_pickaxe[enchantments={levels:{"bettermining_sf:vein_miner":3}}]
+/give @s minecraft:diamond_pickaxe[enchantments={levels:{"bettermining_sf:smelting_touch":1,"minecraft:fortune":3}}]
+/give @s minecraft:enchanted_book[stored_enchantments={levels:{"bettermining_sf:vein_miner":1}}]
 ```
 
 ### 2.1 Vein Miner
