@@ -1,5 +1,6 @@
 package com.skyframework.bettermining.gametest;
 
+import com.skyframework.bettermining.BetterMiningConfig;
 import com.skyframework.bettermining.BetterMiningMod;
 import com.skyframework.bettermining.enchantment.ModEnchantments;
 import java.util.List;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -72,117 +74,192 @@ public final class BetterMiningGameTests {
     }
 
     // --- Vein Miner ----------------------------------------------------------------------------------
+    // Expected numbers come from the requirement (3 / 6 / 12 EXTRA blocks, the mined block not counted), not
+    // from the code. Every Vein Miner test pins the config to its defaults, so an edited run/config file
+    // cannot make them pass or fail.
 
     @GameTest(template = EMPTY)
-    public static void veinMinerLevel1BreaksUpTo8(GameTestHelper helper) {
-        assertVeinLimit(helper, 1, 8, 12);
-    }
-
-    @GameTest(template = EMPTY)
-    public static void veinMinerLevel2BreaksUpTo16(GameTestHelper helper) {
-        assertVeinLimit(helper, 2, 16, 20);
-    }
-
-    @GameTest(template = EMPTY)
-    public static void veinMinerLevel3BreaksUpTo32(GameTestHelper helper) {
-        assertVeinLimit(helper, 3, 32, 40);
-    }
-
-    private static void assertVeinLimit(GameTestHelper helper, int level, int limit, int ores) {
-        placeOres(helper, Blocks.IRON_ORE, ores);
-        ServerPlayer player = miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, level), true);
-        mine(helper, player, ORIGIN);
-
-        int left = count(helper, Blocks.IRON_ORE);
-        helper.assertTrue(ores - left == limit, "level " + level + ": expected " + limit + " broken, got " + (ores - left));
-        helper.assertTrue(dropped(helper, Items.RAW_IRON) == limit, "each broken ore must drop, got " + dropped(helper, Items.RAW_IRON));
-        int damage = player.getMainHandItem().getDamageValue();
-        helper.assertTrue(damage == limit, "each block must cost durability: expected " + limit + ", got " + damage);
+    public static void veinMinerDefaultsAre3_6_12ExtraBlocks(GameTestHelper helper) {
+        helper.assertTrue(BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_1.getDefault() == 3, "level I default must be 3 extra blocks");
+        helper.assertTrue(BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_2.getDefault() == 6, "level II default must be 6 extra blocks");
+        helper.assertTrue(BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_3.getDefault() == 12, "level III default must be 12 extra blocks");
+        helper.assertTrue(BetterMiningConfig.VEIN_MINER_REQUIRE_SNEAKING.getDefault(), "sneaking is required by default");
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
-    public static void veinMinerNeedsSneaking(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 12);
-        ServerPlayer player = miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3), false);
-        mine(helper, player, ORIGIN);
-        helper.assertTrue(count(helper, Blocks.IRON_ORE) == 11, "without sneaking only the mined block breaks");
+    public static void veinMinerLevel1OnCopperVeinOf14Breaks1Plus3(GameTestHelper helper) {
+        assertCopperVeinOf14(helper, 1, 3);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerLevel2OnCopperVeinOf14Breaks1Plus6(GameTestHelper helper) {
+        assertCopperVeinOf14(helper, 2, 6);
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerLevel3OnCopperVeinOf14Breaks1Plus12(GameTestHelper helper) {
+        assertCopperVeinOf14(helper, 3, 12);
+    }
+
+    /** The reported case: a connected vein of 14 copper ores, iron pickaxe, sneaking. */
+    private static void assertCopperVeinOf14(GameTestHelper helper, int level, int extra) {
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.COPPER_ORE, 14);
+            ServerPlayer player = miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, level), true);
+            mine(helper, player, ORIGIN);
+
+            int broken = 14 - count(helper, Blocks.COPPER_ORE);
+            helper.assertTrue(broken == 1 + extra,
+                    "level " + level + " on a vein of 14: expected the mined ore + " + extra + " = " + (1 + extra) + ", got " + broken);
+            int damage = player.getMainHandItem().getDamageValue();
+            helper.assertTrue(damage == 1 + extra, "each broken block costs 1 durability: expected " + (1 + extra) + ", got " + damage);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerWithoutSneakingBreaksOnlyTheMinedBlock(GameTestHelper helper) {
+        withDefaultVeinConfig(() -> {
+            for (int level = 1; level <= 3; level++) {
+                clearArea(helper);
+                placeOres(helper, Blocks.COPPER_ORE, 14);
+                mine(helper, miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, level), false), ORIGIN);
+                int broken = 14 - count(helper, Blocks.COPPER_ORE);
+                helper.assertTrue(broken == 1, "level " + level + " without sneaking: expected 1, got " + broken);
+            }
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerVeinSmallerThanLimitBreaksWholeVein(GameTestHelper helper) {
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.COPPER_ORE, 5); // 1 + 4 extra; level III allows 12
+            mine(helper, miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), ORIGIN);
+            helper.assertTrue(count(helper, Blocks.COPPER_ORE) == 0, "the whole vein of 5 should break");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerDiagonalOnlyVein(GameTestHelper helper) {
+        // Six copper ores touching only by their corners: (0,1,0), (1,2,1) ... (5,6,5).
+        BlockPos start = new BlockPos(0, 1, 0);
+        withDefaultVeinConfig(() -> {
+            placeDiagonal(helper, 6);
+            mine(helper, miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 1), true), start);
+            for (int i = 1; i <= 3; i++) {
+                helper.assertBlockPresent(Blocks.AIR, start.offset(i, i, i)); // the 3 nearest along the diagonal
+            }
+            helper.assertBlockPresent(Blocks.COPPER_ORE, start.offset(4, 4, 4));
+            helper.assertBlockPresent(Blocks.COPPER_ORE, start.offset(5, 5, 5));
+
+            clearArea(helper);
+            placeDiagonal(helper, 6);
+            mine(helper, miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), start);
+            helper.assertTrue(count(helper, Blocks.COPPER_ORE) == 0, "level III should follow the whole diagonal vein of 6");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void veinMinerLeavesSeparatedVeinIntact(GameTestHelper helper) {
+        withDefaultVeinConfig(() -> {
+            for (int x = 0; x < 5; x++) {
+                helper.setBlock(ORIGIN.offset(x, 0, 0), Blocks.COPPER_ORE); // vein A (mined)
+                helper.setBlock(ORIGIN.offset(x, 0, 2), Blocks.COPPER_ORE); // vein B, one air block away: not connected
+            }
+            mine(helper, miner(helper, tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), ORIGIN);
+            for (int x = 0; x < 5; x++) {
+                helper.assertBlockPresent(Blocks.AIR, ORIGIN.offset(x, 0, 0));
+                helper.assertBlockPresent(Blocks.COPPER_ORE, ORIGIN.offset(x, 0, 2));
+            }
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerNeedsCorrectTool(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 12);
-        ServerPlayer player = miner(helper, tool(helper, Items.WOODEN_PICKAXE, ModEnchantments.VEIN_MINER, 3), true);
-        mine(helper, player, ORIGIN);
-        helper.assertTrue(count(helper, Blocks.IRON_ORE) == 11, "a wooden pickaxe cannot harvest iron: no vein");
-        helper.assertTrue(dropped(helper, Items.RAW_IRON) == 0, "no drops with the wrong tool");
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.IRON_ORE, 12);
+            ServerPlayer player = miner(helper, tool(helper, Items.WOODEN_PICKAXE, ModEnchantments.VEIN_MINER, 3), true);
+            mine(helper, player, ORIGIN);
+            helper.assertTrue(count(helper, Blocks.IRON_ORE) == 11, "a wooden pickaxe cannot harvest iron: no vein");
+            helper.assertTrue(dropped(helper, Items.RAW_IRON) == 0, "no drops with the wrong tool");
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerFollowsDiagonalsOfSameBlockOnly(GameTestHelper helper) {
-        helper.setBlock(ORIGIN, Blocks.IRON_ORE);
-        helper.setBlock(ORIGIN.offset(1, 1, 1), Blocks.IRON_ORE);   // corner-connected
-        helper.setBlock(ORIGIN.offset(2, 2, 1), Blocks.IRON_ORE);   // edge-connected to the previous one
-        helper.setBlock(ORIGIN.offset(0, 0, 1), Blocks.COAL_ORE);   // touching, but a different ore
-        helper.setBlock(ORIGIN.offset(6, 0, 6), Blocks.IRON_ORE);   // not connected
-        ServerPlayer player = miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3), true);
-        mine(helper, player, ORIGIN);
+        withDefaultVeinConfig(() -> {
+            helper.setBlock(ORIGIN, Blocks.IRON_ORE);
+            helper.setBlock(ORIGIN.offset(1, 1, 1), Blocks.IRON_ORE);   // corner-connected
+            helper.setBlock(ORIGIN.offset(2, 2, 1), Blocks.IRON_ORE);   // edge-connected to the previous one
+            helper.setBlock(ORIGIN.offset(0, 0, 1), Blocks.COAL_ORE);   // touching, but a different ore
+            helper.setBlock(ORIGIN.offset(6, 0, 6), Blocks.IRON_ORE);   // not connected
+            mine(helper, miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), ORIGIN);
 
-        helper.assertBlockPresent(Blocks.AIR, ORIGIN.offset(1, 1, 1));
-        helper.assertBlockPresent(Blocks.AIR, ORIGIN.offset(2, 2, 1));
-        helper.assertBlockPresent(Blocks.COAL_ORE, ORIGIN.offset(0, 0, 1));
-        helper.assertBlockPresent(Blocks.IRON_ORE, ORIGIN.offset(6, 0, 6));
+            helper.assertBlockPresent(Blocks.AIR, ORIGIN.offset(1, 1, 1));
+            helper.assertBlockPresent(Blocks.AIR, ORIGIN.offset(2, 2, 1));
+            helper.assertBlockPresent(Blocks.COAL_ORE, ORIGIN.offset(0, 0, 1));
+            helper.assertBlockPresent(Blocks.IRON_ORE, ORIGIN.offset(6, 0, 6));
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerWithFortune(GameTestHelper helper) {
-        placeOres(helper, Blocks.COAL_ORE, 40);
-        ItemStack pick = tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3);
-        enchant(helper, pick, Enchantments.FORTUNE, 3);
-        ServerPlayer player = miner(helper, pick, true);
-        mine(helper, player, ORIGIN);
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.COAL_ORE, 20);
+            ItemStack pick = tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3);
+            enchant(helper, pick, Enchantments.FORTUNE, 3);
+            mine(helper, miner(helper, pick, true), ORIGIN);
 
-        helper.assertTrue(count(helper, Blocks.COAL_ORE) == 8, "32 of 40 should break");
-        // Without Fortune, 32 ores drop exactly 32 coal. Fortune III gives 1-4 each, so P(exactly 32) = 0.4^32.
-        int coal = dropped(helper, Items.COAL);
-        helper.assertTrue(coal > 32, "Fortune must apply to every vein block, got " + coal + " coal");
+            helper.assertTrue(count(helper, Blocks.COAL_ORE) == 7, "1 + 12 of 20 should break");
+            // Without Fortune, 13 ores drop exactly 13 coal. Fortune III gives 1-4 each, so P(exactly 13) = 0.4^13.
+            int coal = dropped(helper, Items.COAL);
+            helper.assertTrue(coal > 13, "Fortune must apply to every vein block, got " + coal + " coal");
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerWithSilkTouch(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 12);
-        ItemStack pick = tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 1);
-        enchant(helper, pick, Enchantments.SILK_TOUCH, 1);
-        mine(helper, miner(helper, pick, true), ORIGIN);
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.IRON_ORE, 12);
+            ItemStack pick = tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 1);
+            enchant(helper, pick, Enchantments.SILK_TOUCH, 1);
+            mine(helper, miner(helper, pick, true), ORIGIN);
 
-        helper.assertTrue(dropped(helper, Items.IRON_ORE) == 8, "Silk Touch: 8 ore blocks, got " + dropped(helper, Items.IRON_ORE));
-        helper.assertTrue(dropped(helper, Items.RAW_IRON) == 0, "Silk Touch: no raw iron");
+            helper.assertTrue(dropped(helper, Items.IRON_ORE) == 4, "Silk Touch: 1 + 3 ore blocks, got " + dropped(helper, Items.IRON_ORE));
+            helper.assertTrue(dropped(helper, Items.RAW_IRON) == 0, "Silk Touch: no raw iron");
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerStopsBeforeToolBreaks(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 12);
-        ItemStack pick = tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 1);
-        pick.setDamageValue(pick.getMaxDamage() - 4); // 4 uses left
-        ServerPlayer player = miner(helper, pick, true);
-        mine(helper, player, ORIGIN);
+        withDefaultVeinConfig(() -> {
+            placeOres(helper, Blocks.IRON_ORE, 12);
+            ItemStack pick = tool(helper, Items.IRON_PICKAXE, ModEnchantments.VEIN_MINER, 3);
+            pick.setDamageValue(pick.getMaxDamage() - 4); // 4 uses left; level III would allow 12 extra
+            ServerPlayer player = miner(helper, pick, true);
+            mine(helper, player, ORIGIN);
 
-        // 2 extra blocks (4 → 2 left), then the mined block itself (→ 1 left). It must never break.
-        ItemStack after = player.getMainHandItem();
-        helper.assertTrue(after.is(Items.IRON_PICKAXE), "the pickaxe broke");
-        helper.assertTrue(after.getMaxDamage() - after.getDamageValue() == 1, "expected 1 use left, got " + (after.getMaxDamage() - after.getDamageValue()));
-        helper.assertTrue(count(helper, Blocks.IRON_ORE) == 9, "expected 3 broken, got " + (12 - count(helper, Blocks.IRON_ORE)));
+            // 2 extra blocks (4 → 2 left), then the mined block itself (→ 1 left). It must never break.
+            ItemStack after = player.getMainHandItem();
+            helper.assertTrue(after.is(Items.IRON_PICKAXE), "the pickaxe broke");
+            helper.assertTrue(after.getMaxDamage() - after.getDamageValue() == 1, "expected 1 use left, got " + (after.getMaxDamage() - after.getDamageValue()));
+            helper.assertTrue(count(helper, Blocks.IRON_ORE) == 9, "expected 3 broken, got " + (12 - count(helper, Blocks.IRON_ORE)));
+        });
         helper.succeed();
     }
 
     @GameTest(template = EMPTY)
     public static void veinMinerRespectsCancelledBreakEvents(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 9); // 3x3, all connected
+        placeOres(helper, Blocks.IRON_ORE, 9); // rows of 5 + 4, all connected
         BlockPos protectedPos = ORIGIN.offset(1, 0, 1);
         BlockPos protectedAbs = helper.absolutePos(protectedPos);
         // Simulates a claim/protection mod that forbids breaking one block.
@@ -193,7 +270,8 @@ public final class BetterMiningGameTests {
         };
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, BlockEvent.BreakEvent.class, protection);
         try {
-            mine(helper, miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), ORIGIN);
+            withDefaultVeinConfig(() ->
+                    mine(helper, miner(helper, tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3), true), ORIGIN));
         } finally {
             NeoForge.EVENT_BUS.unregister(protection);
         }
@@ -238,19 +316,53 @@ public final class BetterMiningGameTests {
 
     @GameTest(template = EMPTY)
     public static void smeltingTouchWithVeinMinerAndFortune(GameTestHelper helper) {
-        placeOres(helper, Blocks.IRON_ORE, 40);
+        placeOres(helper, Blocks.IRON_ORE, 20);
         ItemStack pick = tool(helper, Items.DIAMOND_PICKAXE, ModEnchantments.VEIN_MINER, 3);
         enchant(helper, pick, ModEnchantments.SMELTING_TOUCH, 1);
         enchant(helper, pick, Enchantments.FORTUNE, 3);
-        mine(helper, miner(helper, pick, true), ORIGIN);
+        withDefaultVeinConfig(() -> mine(helper, miner(helper, pick, true), ORIGIN));
 
         int ingots = dropped(helper, Items.IRON_INGOT);
         helper.assertTrue(dropped(helper, Items.RAW_IRON) == 0, "vein blocks must be smelted too");
-        helper.assertTrue(ingots > 32, "Fortune must multiply before smelting: got " + ingots + " ingots from 32 ores");
+        helper.assertTrue(ingots > 13, "Fortune must multiply before smelting: got " + ingots + " ingots from 13 ores");
         helper.succeed();
     }
 
     // --- helpers -------------------------------------------------------------------------------------
+
+    /** Runs {@code body} with the Vein Miner config at its defaults, restoring the previous values afterwards. */
+    private static void withDefaultVeinConfig(Runnable body) {
+        List<ModConfigSpec.IntValue> limits = List.of(BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_1,
+                BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_2, BetterMiningConfig.VEIN_MINER_EXTRA_BLOCKS_3);
+        List<Integer> oldLimits = limits.stream().map(ModConfigSpec.IntValue::get).toList();
+        boolean oldEnabled = BetterMiningConfig.VEIN_MINER_ENABLED.get();
+        boolean oldSneaking = BetterMiningConfig.VEIN_MINER_REQUIRE_SNEAKING.get();
+        limits.forEach(limit -> limit.set(limit.getDefault()));
+        BetterMiningConfig.VEIN_MINER_ENABLED.set(true);
+        BetterMiningConfig.VEIN_MINER_REQUIRE_SNEAKING.set(true);
+        try {
+            body.run();
+        } finally {
+            for (int i = 0; i < limits.size(); i++) {
+                limits.get(i).set(oldLimits.get(i));
+            }
+            BetterMiningConfig.VEIN_MINER_ENABLED.set(oldEnabled);
+            BetterMiningConfig.VEIN_MINER_REQUIRE_SNEAKING.set(oldSneaking);
+        }
+    }
+
+    private static void clearArea(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(0, 0, 0, 8, 8, 8)) {
+            helper.setBlock(pos, Blocks.AIR);
+        }
+    }
+
+    /** {@code amount} copper ores touching only by their corners, from (0,1,0) upwards. */
+    private static void placeDiagonal(GameTestHelper helper, int amount) {
+        for (int i = 0; i < amount; i++) {
+            helper.setBlock(new BlockPos(i, 1 + i, i), Blocks.COPPER_ORE);
+        }
+    }
 
     /** Fills a flat, fully connected rectangle starting at {@link #ORIGIN}, 5 blocks wide along x. */
     private static void placeOres(GameTestHelper helper, Block ore, int amount) {

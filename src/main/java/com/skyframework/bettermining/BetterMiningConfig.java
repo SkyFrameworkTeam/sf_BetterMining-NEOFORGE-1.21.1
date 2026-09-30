@@ -9,9 +9,9 @@ public final class BetterMiningConfig {
 
     public static final ModConfigSpec.BooleanValue VEIN_MINER_ENABLED;
     public static final ModConfigSpec.BooleanValue VEIN_MINER_REQUIRE_SNEAKING;
-    public static final ModConfigSpec.IntValue VEIN_MINER_MAX_BLOCKS_1;
-    public static final ModConfigSpec.IntValue VEIN_MINER_MAX_BLOCKS_2;
-    public static final ModConfigSpec.IntValue VEIN_MINER_MAX_BLOCKS_3;
+    public static final ModConfigSpec.IntValue VEIN_MINER_EXTRA_BLOCKS_1;
+    public static final ModConfigSpec.IntValue VEIN_MINER_EXTRA_BLOCKS_2;
+    public static final ModConfigSpec.IntValue VEIN_MINER_EXTRA_BLOCKS_3;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEIN_MINER_ALLOWED_BLOCKS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> VEIN_MINER_BLOCKED_BLOCKS;
 
@@ -27,9 +27,9 @@ public final class BetterMiningConfig {
                 .comment("If true, Vein Miner only triggers while the player is sneaking.")
                 .translation("bettermining_sf.configuration.require_sneaking")
                 .define("require_sneaking", true);
-        VEIN_MINER_MAX_BLOCKS_1 = maxBlocks(1, 8);
-        VEIN_MINER_MAX_BLOCKS_2 = maxBlocks(2, 16);
-        VEIN_MINER_MAX_BLOCKS_3 = maxBlocks(3, 32);
+        VEIN_MINER_EXTRA_BLOCKS_1 = extraBlocks(1, 3);
+        VEIN_MINER_EXTRA_BLOCKS_2 = extraBlocks(2, 6);
+        VEIN_MINER_EXTRA_BLOCKS_3 = extraBlocks(3, 12);
         VEIN_MINER_ALLOWED_BLOCKS = BUILDER
                 .comment("Extra blocks Vein Miner may break, besides the block tag #bettermining_sf:vein_miner_targets",
                         "(which holds #c:ores and the vanilla #minecraft:*_ores tags).",
@@ -53,20 +53,22 @@ public final class BetterMiningConfig {
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
-    /** Maximum blocks broken at once, INCLUDING the block the player mined. */
-    public static int veinMinerMaxBlocks(int level) {
+    /** Extra blocks Vein Miner may break, NOT counting the block the player mined. */
+    public static int veinMinerExtraBlocks(int level) {
         return switch (Math.min(level, 3)) {
-            case 1 -> VEIN_MINER_MAX_BLOCKS_1.get();
-            case 2 -> VEIN_MINER_MAX_BLOCKS_2.get();
-            default -> VEIN_MINER_MAX_BLOCKS_3.get();
+            case 1 -> VEIN_MINER_EXTRA_BLOCKS_1.get();
+            case 2 -> VEIN_MINER_EXTRA_BLOCKS_2.get();
+            default -> VEIN_MINER_EXTRA_BLOCKS_3.get();
         };
     }
 
-    private static ModConfigSpec.IntValue maxBlocks(int level, int defaultValue) {
+    // Key named extra_blocks_* (not max_blocks_*): it used to count the mined block too, and a new key makes
+    // existing config files pick up the new defaults instead of silently keeping the old totals.
+    private static ModConfigSpec.IntValue extraBlocks(int level, int defaultValue) {
         return BUILDER
-                .comment("Vein Miner " + level + ": maximum blocks broken at once, including the one you mined.")
-                .translation("bettermining_sf.configuration.max_blocks_level_" + level)
-                .defineInRange("max_blocks_level_" + level, defaultValue, 1, 1024);
+                .comment("Vein Miner " + level + ": extra connected blocks broken, NOT counting the one you mined.")
+                .translation("bettermining_sf.configuration.extra_blocks_level_" + level)
+                .defineInRange("extra_blocks_level_" + level, defaultValue, 0, 1024);
     }
 
     private static boolean isBlockOrTagId(Object value) {

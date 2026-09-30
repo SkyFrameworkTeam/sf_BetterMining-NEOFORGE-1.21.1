@@ -22,7 +22,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 /**
  * Vein Miner: breaking an ore while sneaking also breaks the same block connected to it (faces, edges and
- * corners, i.e. the 26 neighbours), up to a per-level limit that counts the mined block too.
+ * corners, i.e. the 26 neighbours), up to a per-level number of EXTRA blocks (the mined block is not counted).
  *
  * <p>Listens at LOWEST priority and never for cancelled events, so if a protection mod cancels the original
  * break nothing happens. Each extra block is broken through {@link BlockBreaker}, which fires its own
@@ -55,7 +55,7 @@ public final class VeinMiner {
             return; // only ores, and only with the correct tool for them
         }
 
-        int extraBlocks = BetterMiningConfig.veinMinerMaxBlocks(enchantLevel) - 1;
+        int extraBlocks = BetterMiningConfig.veinMinerExtraBlocks(enchantLevel);
         if (extraBlocks > 0) {
             BlockBreaker.breakBlocks(player, tool, findVein(level, origin, state.getBlock(), extraBlocks));
         }

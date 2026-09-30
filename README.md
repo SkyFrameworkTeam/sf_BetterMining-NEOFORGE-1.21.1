@@ -8,8 +8,9 @@ A NeoForge mod for **Minecraft 1.21.1** by **SkyFramework** that adds mining enc
 
 **Version 1.0.0: automated tests pass, manual testing not yet done.**
 
-- ✅ 16 automated in-game tests (`./gradlew runGameTestServer`), with a simulated player mining in survival.
-  They cover each Vein Miner level and its limit, sneaking, the correct tool, diagonal veins, Fortune and Silk
+- ✅ 20 automated in-game tests (`./gradlew runGameTestServer`), with a simulated player mining in survival.
+  They cover the exact number of blocks per Vein Miner level (on a 14-ore copper vein), sneaking, veins
+  smaller than the limit, separate veins, the correct tool, diagonal veins, Fortune and Silk
   Touch, a nearly broken tool, a protection mod cancelling a break, and Smelting Touch on iron, gold, copper
   and diamond (no furnace recipe), including with Vein Miner and Fortune.
 - ✅ The dev server and client start without errors (the server also with Open Parties and Claims).
@@ -22,7 +23,9 @@ A NeoForge mod for **Minecraft 1.21.1** by **SkyFramework** that adds mining enc
 
 Sneak while mining an ore and you also mine the same ore connected to it, including diagonally.
 
-- Breaks up to **8 / 16 / 32** blocks at levels I / II / III, **counting the one you mined** (configurable).
+- Breaks up to **3 / 6 / 12 extra** blocks at levels I / II / III, **not counting the one you mined**
+  (configurable). Example: on a vein of 14 copper ores, level I breaks the ore you mine plus 3 connected ones.
+- Only while **sneaking** by default (`require_sneaking`); without sneaking, only the mined block breaks.
 - Only ores: `#c:ores` and every vanilla `#minecraft:*_ores` tag (tag `bettermining_sf:vein_miner_targets`,
   plus the allowed/blocked lists in the config).
 - Only when your tool can harvest that ore (no vein with a wooden pickaxe on iron).
@@ -66,7 +69,7 @@ Weights and costs follow vanilla Fortune (rare).
 | --- | --- | --- |
 | `vein_miner.enabled` | `true` | Turn Vein Miner's effect on/off |
 | `vein_miner.require_sneaking` | `true` | Only trigger while sneaking |
-| `vein_miner.max_blocks_level_1/2/3` | `8` / `16` / `32` | Maximum blocks per break, including the mined one |
+| `vein_miner.extra_blocks_level_1/2/3` | `3` / `6` / `12` | Extra connected blocks per break, not counting the mined one |
 | `vein_miner.allowed_blocks` | `[]` | Extra blocks or `#tags` Vein Miner may break |
 | `vein_miner.blocked_blocks` | `[]` | Blocks or `#tags` it must never break (wins over everything) |
 | `smelting_touch.enabled` | `true` | Turn Smelting Touch's effect on/off |
