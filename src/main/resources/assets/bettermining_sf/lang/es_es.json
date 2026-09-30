@@ -1,7 +1,7 @@
 {
   "enchantment.bettermining_sf.vein_miner": "Minero de vetas",
   "enchantment.bettermining_sf.vein_miner.desc": "Agachado, al picar una mena también picas la misma mena conectada a ella.",
-  "enchantment.bettermining_sf.smelting_touch": "Toque fundidor",
+  "enchantment.bettermining_sf.smelting_touch": "Toque de fundición",
   "enchantment.bettermining_sf.smelting_touch.desc": "Las menas sueltan su resultado fundido, como si hubieran pasado por un horno.",
 
   "bettermining_sf.configuration.title": "Configuración de BetterMining",
@@ -23,8 +23,8 @@
   "bettermining_sf.configuration.allowed_blocks.tooltip": "Bloques extra que puede romper Minero de vetas. Ids de bloque (minecraft:obsidian) o tags (#minecraft:logs).",
   "bettermining_sf.configuration.blocked_blocks": "Bloques bloqueados",
   "bettermining_sf.configuration.blocked_blocks.tooltip": "Bloques que Minero de vetas nunca debe romper. Tiene prioridad sobre la lista de permitidos.",
-  "bettermining_sf.configuration.smelting_touch": "Toque fundidor",
-  "bettermining_sf.configuration.smelting_touch.tooltip": "Ajustes del encantamiento Toque fundidor.",
+  "bettermining_sf.configuration.smelting_touch": "Toque de fundición",
+  "bettermining_sf.configuration.smelting_touch.tooltip": "Ajustes del encantamiento Toque de fundición.",
   "bettermining_sf.configuration.smelting_touch_enabled": "Activado",
-  "bettermining_sf.configuration.smelting_touch_enabled.tooltip": "Si está desactivado, Toque fundidor no hace nada."
+  "bettermining_sf.configuration.smelting_touch_enabled.tooltip": "Si está desactivado, Toque de fundición no hace nada."
 }
