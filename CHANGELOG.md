@@ -2,6 +2,9 @@
 
 Generated from the real git history (newest first).
 
+## 2026-12-12
+- Add project documentation and standard .gitignore
+
 ## 2026-10-14
 - Anade indicativo de loader NEOFORGE a mod_version (jar bettermining_sf-1.0.0-NEOFORGE.jar)
 
