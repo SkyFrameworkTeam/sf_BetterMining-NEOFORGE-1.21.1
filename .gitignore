@@ -38,3 +38,20 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+# Standard Gradle/Fabric/NeoForge ignores (added 2026-12-12)
+.gradle/
+classes/
+run-*/
+runs/
+logs/
+*.log
+.settings/
+.architectury-transformer/
+remappedSrc/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+.env
+.env.*
+*.hprof
+hs_err_*.log
