@@ -4,9 +4,15 @@ This file only contains what is recorded in the code and in my project notes. Se
 
 ## Why this mod exists (the problem it solves on my server)
 
-TODO(Javi): explain what was missing on your server and why you wanted it.
+Same design as [sf_BetterMining-FABRIC-1.21.1](https://github.com/SkyFrameworkTeam/sf_BetterMining-FABRIC-1.21.1).
+
+My survival worlds lacked help for mining, but the other mining mods felt very impersonal and too easy to use, so I decided to turn it into a customizable system of mining enchantments.
 
 ## Key design decisions
+
+I decided everything. Claude only wrote and reviewed the code following my instructions to carry out the whole process. Everything has been reviewed and supervised by me, in every mod I create.
+
+Technical details recorded in the project notes:
 
 - Enchantments: Vein Miner (I-III) and Smelting Touch.
 - Smelting Touch is a Global Loot Modifier (not a block-drops event) so Fortune is applied before smelting.
@@ -15,9 +21,13 @@ TODO(Javi): explain what was missing on your server and why you wanted it.
 - Renamed on 2026-09-30 from "Miner's Enchants" (never published, so no migration was needed).
 - Fabric: the enchantments were not added to any obtain tag (table, loot, villagers); fixed by adding the `data/minecraft/tags/enchantment/*` JSON files by hand (2026-10-27).
 
+## Problems found while using it
+
+The problems I found using this mod in particular were the number of veins it mines and the activation method.
+
 ## Permissions
 
-No commands. TODO(Javi): describe any other permission rules (owner checks, claims, config).
+No commands.
 
 ## Naming and versioning
 
